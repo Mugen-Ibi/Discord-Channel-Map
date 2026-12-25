@@ -1,0 +1,9 @@
+# Example only. Copy to .dev.vars for local work; never commit real values.
+# Use a separate test application. ALLOWED_GUILD_IDS is comma-separated (maximum 10).
+DISCORD_BOT_TOKEN=replace-with-local-test-bot-token
+DISCORD_APPLICATION_ID=replace-with-test-application-id
+DISCORD_PUBLIC_KEY=replace-with-test-application-public-key
+ALLOWED_GUILD_IDS=replace-with-test-guild-id
+# Optional for local work. Set these as separate Workers Secrets for each remote environment.
+# BACKUP_KEY=replace-with-standard-base64-of-32-random-bytes
+# ALERT_WEBHOOK_URL=replace-with-private-discord-webhook-url

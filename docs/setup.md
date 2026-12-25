@@ -1,54 +1,36 @@
-# Discordのセットアップ
+# Discordの導入と旧版からの移行
 
-## Developer Portal
+## 新規導入
 
-1. [Discord Developer Portal](https://discord.com/developers/applications) でNew Applicationを作成します。
-2. BotページでBotを設定し、トークンを取得して手元の `.env` の `DISCORD_TOKEN` に保存します。トークンをGitHubやスクリーンショットに載せないでください。
-3. Privileged Gateway IntentsはすべてOFFのままにします。本実装は `Guilds` Intentのみ使用し、Message Content / Server Members / Presenceは不要です。
-4. OAuth2のURL Generatorで `bot` スコープを選択し、招待URLから対象サーバーへ追加します。アプリコマンドは使用しないため `applications.commands` は不要です。招待を行うアカウントにはサーバー管理権限が必要です。
-5. Bot権限に View Channels / Send Messages / Read Message History を選びます。Administrator、Manage Channels、Manage Messages、Mention Everyoneは不要です。サーバー設定だけでなく、カテゴリ・チャンネルの権限上書きも確認してください。
+1. [Discord Developer Portal](https://discord.com/developers/applications)で検証用アプリを用意し、Application ID、Public Key、Botトークンを確認します。本番と検証でアプリを分けます。
+2. サーバーへのインストールで `bot` と `applications.commands` のスコープを選びます。掲載対象の閲覧と、案内先でのチャンネル閲覧・メッセージ送信・メッセージ履歴閲覧を許可します。管理者権限、チャンネル管理、Gatewayの特権Intentは不要です。
+3. [配布手順](operations.md)に沿ってD1、Queues、非公開R2、Secretsを用意し、Workerを配布します。Interactions Endpoint URLを `https://<Workerのホスト>/interactions` に設定し、署名付きPINGが成功することを確認します。
+4. 登録用プロセスで `DISCORD_APPLICATION_ID`、`DISCORD_BOT_TOKEN`、`DISCORD_TEST_GUILD_ID` を安全に渡し、`npm run commands:register` を実行します。登録用スクリプトは `.dev.vars` を自動では読みません。
+5. サーバー管理権限を持つ担当者が `/map setup channel:<案内先>` を実行します。テキストまたはアナウンスチャンネルを指定します。既存の案内を引き継ぐ場合は、この操作の前に次節を実施します。
+6. `/map status`、実投稿、次回の定期更新を確認します。公開範囲を確認し、必要な除外は `/map exclude add` で設定します。検証環境で[通知テストと復元演習](recovery.md)も行います。
 
-| 対象 | 必要権限 |
-| --- | --- |
-| 掲載したいカテゴリ・チャンネル | Botと @everyone に View Channel |
-| マップ投稿先 | Botに View Channel / Send Messages / Read Message History |
+## 旧常駐版から投稿IDを引き継ぐ
 
-投稿先は対象Guild内の**通常のテキストチャンネル**を指定してください。Forum、スレッド、DM、Announcementへの投稿はMVPでは扱いません。投稿先も公開チャンネルであればマップに含まれます。
+同じDiscordアプリのBotが投稿した、旧版の案内または準備中メッセージ1件を取り込めます。先に旧プロセスと自動再起動を停止し、設定と現在の投稿IDを非公開の場所に控えます。同じBotを両方で動かさないでください。
 
-## IDと初回投稿
+| 旧設定           | 移行先                                                                       |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`  | `DISCORD_BOT_TOKEN` のWorkers Secret。漏えいの疑いがあれば同じアプリで再発行 |
+| `GUILD_ID`       | `ALLOWED_GUILD_IDS` に含め、下記の `--guild` に指定                          |
+| `MAP_CHANNEL_ID` | `--channel` と再開時の案内先                                                 |
+| `MAP_MESSAGE_ID` | `--message` に指定。Discordのメッセージリンクでも確認可能                    |
 
-1. Discordのユーザー設定 → 詳細設定 → 開発者モードをONにします。
-2. 対象サーバーを右クリックしてIDをコピーし、`GUILD_ID` に設定します。
-3. 投稿先チャンネルを右クリックしてIDをコピーし、`MAP_CHANNEL_ID` に設定します。
-4. Node.js 24.xでリポジトリを開き `npm ci` を実行します。
-5. `.env.example` を `.env` にコピーし上記の値を設定します。`MAP_MESSAGE_ID` は空欄にします。
-6. `npm run setup` を実行すると、同じBotが準備用メッセージを投稿し、メッセージIDを出力して終了します。
-7. 出力された `MAP_MESSAGE_ID` を `.env` に保存して `npm run dev` を実行します。
+旧版と同じアプリを使う環境で実行します。例はstagingです。山括弧を含むプレースホルダーを実際の値に置き換えます。各ジョブの完了を `status` で確認してから次に進みます。
 
-本番では4つすべてが必須です。通常起動ではメッセージを新規作成しません。Discord上の「メッセージIDをコピー」でもIDを確認できます。Botトークンをローテーションした場合も、同じBotアカウントなら既存投稿を引き続き利用できます。
+```sh
+npm run ops -- --env staging review --guild <guild-id>
+npm run ops -- --env staging status --id <job-uuid>
+npm run ops -- --env staging adopt-legacy --guild <guild-id> --channel <channel-id> --message <message-id> --apply
+npm run ops -- --env staging status --id <job-uuid>
+```
 
-## 動作確認
+取り込み先が未設定（世代0）の場合だけ利用できます。チャンネルの所属、投稿者、投稿先、旧版の見出しまたは準備中の文言を照合し、Webhookや別のBotによる投稿は拒否します。失敗時は指定したIDとBotのアクセス権を確認します。確認が終わるまで新規setupを実行しません。
 
-テスト用サーバーで以下を確認してください。
+成功すると停止状態（`disabled`）になります。再度reviewで既存IDを確認し、同じ案内先で `/map setup` を実行します。先頭ページは既存メッセージを編集し、長い案内は追加ページに分割します。末尾には復旧用の識別子が付きます。更新は通常5分間隔です。案内先自身、空のカテゴリ、非公開の親カテゴリに属するチャンネルなどは掲載しません。
 
-1. 起動後に `Bot ready` と `Channel map synchronized` が出てマップが表示される。
-2. カテゴリ・Text・Voice・Forum・Announcementを作成し、種類と並び順が一致する（Forum/Announcementはサーバー機能によって利用できない場合があります）。
-3. 短時間に作成・削除・改名・並べ替え・カテゴリ移動を行うと、最後の操作から約3秒後に同じメッセージが更新される。
-4. Botを停止中に構成変更し、再起動すると現在状態に同期される。
-5. Botに見えるが @everyone には非公開のチャンネル・カテゴリ名が掲載されない。
-6. マップメッセージを削除すると新規投稿されずエラーになる。復旧時はBotを停止し、`MAP_MESSAGE_ID` を空にしてセットアップし直す。
-
-## トラブルシューティング
-
-- 起動失敗: 4つの環境変数、Botトークン、IDの取り違えを確認します。ログは秘密情報を避けるため詳細なリクエストを出しません。
-- Discord code 50001 / 50013: サーバーへの参加状態と投稿先の権限上書きを確認します。
-- Discord code 10008: メッセージ削除・ID間違いを確認します。
-- 更新失敗が継続: 投稿者が同じBotか、本文が2,000文字以内か、接続可能かを確認します。30秒ごとに再試行します。
-- 同じ内容では `Channel map synchronized` が増えません。変更がない場合の正常動作です。
-- 限定ロール向けチャンネルが表示されない: 公開案内向けの仕様です。掲載のために非公開チャンネルの権限を不用意に公開しないでください。
-
-## 参照資料
-
-- [discord.js Gateway Intents](https://discordjs.guide/legacy/popular-topics/intents)
-- [Discord Gateway](https://discord.com/developers/docs/events/gateway)
-- [Discord Message API・文字数制限](https://discord.com/developers/docs/resources/message)
+移行後に旧版へ戻す必要が生じたら、まずWorkers側を停止し、実際のページ数・IDを照合します。旧版は追加ページを管理できません。古い設定をそのまま起動して上書きしないでください。

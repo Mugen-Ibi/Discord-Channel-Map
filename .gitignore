@@ -1,7 +1,32 @@
+# Dependencies and generated output
 node_modules/
 dist/
+coverage/
+.wrangler/
+*.tsbuildinfo
+
+# Local secrets (examples must contain dummy values only)
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Runtime data, logs and backups
 *.log
-coverage/
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.sqlite-shm
+*.sqlite-wal
+backups/
+exports/
+
+# Local editor/OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

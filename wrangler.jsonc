@@ -1,0 +1,191 @@
+{
+  "name": "discord-channel-map-local",
+  "r2_buckets": [
+    { "binding": "BACKUPS", "bucket_name": "channel-map-local-backups" },
+  ],
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "local",
+    "DISCORD_APPLICATION_ID": "000000000000000000",
+    "DISCORD_PUBLIC_KEY": "",
+    "ALLOWED_GUILD_IDS": "",
+    "EMERGENCY_STOP": "false",
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GUILD_MAPS",
+        "class_name": "GuildMap",
+      },
+      {
+        "name": "DISCORD_REST",
+        "class_name": "DiscordRest",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GuildMap", "DiscordRest"],
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "REGISTRY_DB",
+      "database_name": "channel-map-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "MAP_UPDATES",
+        "queue": "channel-map-local",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "channel-map-local",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "dead_letter_queue": "channel-map-local-dlq",
+      },
+      {
+        "queue": "channel-map-local-dlq",
+        "max_batch_size": 10,
+        "max_retries": 20,
+      },
+    ],
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *", "* * * * *", "17 * * * *"],
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "env": {
+    "staging": {
+      "name": "discord-channel-map-staging",
+      "r2_buckets": [
+        { "binding": "BACKUPS", "bucket_name": "channel-map-staging-backups" },
+      ],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "DISCORD_APPLICATION_ID": "000000000000000000",
+        "DISCORD_PUBLIC_KEY": "",
+        "ALLOWED_GUILD_IDS": "",
+        "EMERGENCY_STOP": "false",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "GUILD_MAPS",
+            "class_name": "GuildMap",
+          },
+          {
+            "name": "DISCORD_REST",
+            "class_name": "DiscordRest",
+          },
+        ],
+      },
+      "d1_databases": [
+        {
+          "binding": "REGISTRY_DB",
+          "database_name": "channel-map-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "MAP_UPDATES",
+            "queue": "channel-map-staging",
+          },
+        ],
+        "consumers": [
+          {
+            "queue": "channel-map-staging",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "dead_letter_queue": "channel-map-staging-dlq",
+          },
+          {
+            "queue": "channel-map-staging-dlq",
+            "max_batch_size": 10,
+            "max_retries": 20,
+          },
+        ],
+      },
+      "triggers": {
+        "crons": ["*/5 * * * *", "* * * * *", "17 * * * *"],
+      },
+    },
+    "production": {
+      "name": "discord-channel-map-production",
+      "r2_buckets": [
+        {
+          "binding": "BACKUPS",
+          "bucket_name": "channel-map-production-backups",
+        },
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "DISCORD_APPLICATION_ID": "000000000000000000",
+        "DISCORD_PUBLIC_KEY": "",
+        "ALLOWED_GUILD_IDS": "",
+        "EMERGENCY_STOP": "false",
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "GUILD_MAPS",
+            "class_name": "GuildMap",
+          },
+          {
+            "name": "DISCORD_REST",
+            "class_name": "DiscordRest",
+          },
+        ],
+      },
+      "d1_databases": [
+        {
+          "binding": "REGISTRY_DB",
+          "database_name": "channel-map-production",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "MAP_UPDATES",
+            "queue": "channel-map-production",
+          },
+        ],
+        "consumers": [
+          {
+            "queue": "channel-map-production",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "dead_letter_queue": "channel-map-production-dlq",
+          },
+          {
+            "queue": "channel-map-production-dlq",
+            "max_batch_size": 10,
+            "max_retries": 20,
+          },
+        ],
+      },
+      "triggers": {
+        "crons": ["*/5 * * * *", "* * * * *", "17 * * * *"],
+      },
+    },
+  },
+}

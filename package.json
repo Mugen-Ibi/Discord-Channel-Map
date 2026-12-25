@@ -3,15 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24 <25" },
-  "scripts": {
-    "dev": "tsx watch --env-file=.env src/index.ts",
-    "setup": "tsx --env-file=.env src/setup.ts",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts",
-    "start": "node dist/index.js"
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0"
   },
-  "dependencies": { "discord.js": "^14.27.0" },
-  "devDependencies": { "@types/node": "^24.0.0", "tsx": "^4.0.0", "typescript": "~5.9.3" }
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "npm run test:cli && vitest run",
+    "test:cli": "node --test tests-node/ops.test.mjs",
+    "ops": "node scripts/ops.mjs",
+    "build": "wrangler deploy --dry-run --env staging && wrangler deploy --dry-run --env production",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "commands:register": "node scripts/register-commands.mjs",
+    "secrets:scan": "node scripts/scan-secrets.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply REGISTRY_DB --local"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@cloudflare/workers-types": "5.20261022.1",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
 }
